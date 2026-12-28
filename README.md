@@ -1,6 +1,6 @@
 <div align="center">
 
-# Iron Oath
+# ![Iron Oath](docs/iron-oath-banner.png)
 
 **3v3 turn-based tactics for Windows**
 
