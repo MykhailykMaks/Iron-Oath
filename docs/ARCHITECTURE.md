@@ -1,68 +1,72 @@
-# Архітектура Iron Oath
+# Iron Oath architecture
 
-## Межі системи
+## Project boundaries
 
-Правила бою працюють у `Arena.Core`. WPF керує вибором героя, навички й цілі та відтворює події ядра. Консольні перевірки викликають той самий API ядра, яким користується інтерфейс. [Ядро](../src/Arena.Core) · [Інтерфейс](../src/Arena.Wpf) · [Перевірки](../tests/Arena.Core.Tests)
+`Arena.Core` owns the game rules and state. `Arena.Wpf` turns UI input into commands and plays back the resulting events. The console test project drives the same core operations without opening a window. [Core](../src/Arena.Core) · [Desktop app](../src/Arena.Wpf) · [Tests](../tests/Arena.Core.Tests)
 
 ```mermaid
 flowchart LR
-    View["Екрани XAML"] --> VM["MainViewModel"]
-    VM --> Session["GameSession"]
-    Session --> Encounter["EncounterGenerator"]
-    Session --> Battle["Battle"]
-    VM --> Facade["BattleFacade"]
-    Facade --> Battle
-    Battle --> Planner["EnemyPlanner"]
-    Battle --> History["BattleHistory"]
-    Battle --> Events["BattleEvent"]
+    subgraph WPF["Arena.Wpf"]
+        View["XAML views"] --> VM["MainViewModel"]
+    end
+    subgraph Core["Arena.Core"]
+        Session["GameSession"] --> Encounter["EncounterGenerator"]
+        Session --> Battle["Battle"]
+        Facade["BattleFacade"] --> Battle
+        Battle --> Planner["EnemyPlanner"]
+        Battle --> History["BattleHistory"]
+        Battle --> Events["BattleEvent stream"]
+    end
+    VM --> Session
+    VM --> Facade
     Events --> VM
     Tests["Arena.Core.Tests"] --> Facade
 ```
 
-## Від каталогу до бойової спроби
+## From the roster to an encounter
 
-| Тип | Що зберігає або робить |
+| Type | Responsibility |
 | --- | --- |
-| [HeroCatalog](../src/Arena.Core/Catalog/HeroCatalog.cs) | Початкові характеристики, ролі, аури й навички дванадцяти героїв. |
-| [TeamDefinition](../src/Arena.Core/Teams/TeamDefinition.cs) | Готову трійку й ідентифікатор лідера. `TeamBuilder` перевіряє унікальність героїв і наявність лідера з аурою. |
-| [EncounterDefinition](../src/Arena.Core/Encounters/EncounterDefinition.cs) | Склад і лідера ворогів, складність та їхні вже обчислені початкові характеристики. |
-| [GameSession](../src/Arena.Core/Session/GameSession.cs) | Обраний загін, поточну зустріч, бойову спробу й складність наступної нової зустрічі. |
-| [Battle і Combatant](../src/Arena.Core/Battles) | Поточний раунд, фазу, наміри, здоров’я, щити, ефекти й готовність навичок. |
+| [HeroCatalog](../src/Arena.Core/Catalog/HeroCatalog.cs) | Defines the base stats, roles, auras, and skills of the twelve heroes. |
+| [TeamDefinition](../src/Arena.Core/Teams/TeamDefinition.cs) | Holds a completed squad and its leader ID. `TeamBuilder` enforces three distinct heroes and a leader with an aura. |
+| [EncounterDefinition](../src/Arena.Core/Encounters/EncounterDefinition.cs) | Holds the enemy lineup, leader, difficulty, and calculated starting stats. |
+| [GameSession](../src/Arena.Core/Session/GameSession.cs) | Tracks the selected squad, current encounter, current attempt, and difficulty for the next new encounter. |
+| [Battle and Combatant](../src/Arena.Core/Battles) | Hold the current round, phase, intentions, health, shields, statuses, and cooldowns. |
 
-Розділення зустрічі й спроби дає змогу міняти союзників після поразки й повторювати бій за тих самих умов. `GameSession` створює новий `Battle` зі збереженого `EncounterDefinition`, тому щити, статуси та витрачені дії починаються з початкових значень. Після перемоги `EncounterGenerator` виключає попередню трійку, незалежно від порядку героїв. Під час створення зустрічі `CombatantFactory` застосовує спочатку множники складності, потім ауру лідера. [Підбір](../src/Arena.Core/Encounters/EncounterGenerator.cs) · [Масштабування](../src/Arena.Core/Encounters/CombatantFactory.cs)
+A player can change allies after losing and retry against exactly the same enemy setup. To support this, `GameSession` creates a fresh `Battle` from the existing `EncounterDefinition`. Shields, statuses, and used actions start fresh. A victory triggers a new encounter and the generator excludes the previous lineup regardless of hero order. Enemy base stats get difficulty multipliers first and the leader aura second. [Encounter generation](../src/Arena.Core/Encounters/EncounterGenerator.cs) · [Stat scaling](../src/Arena.Core/Encounters/CombatantFactory.cs)
 
-Навички описані як дані. Наприклад, «Згасання» Веспер поєднує пряму шкоду й отруту, а «Живе світло» Естель — лікування й очищення. `Battle` виконує ці ефекти за спільними правилами для обох команд. Нового героя з наявними ефектами можна додати зміною каталогу. Для нового типу ефекту потрібна зміна бойового ядра. [Профілі навичок](../src/Arena.Core/Models/SkillDefinition.cs) · [Виконання ефектів](../src/Arena.Core/Battles/Battle.cs)
+Skills are defined as data. Vesper's **Fade** combines direct damage with poison, and Estelle's **Living Light** combines healing with cleansing. Both squads use the same effect handlers. A hero whose skills use existing effects only needs a catalog entry. A new effect type also needs a combat rule. [Skill definitions](../src/Arena.Core/Models/SkillDefinition.cs) · [Effect handling](../src/Arena.Core/Battles/Battle.cs)
 
-## Від натискання до анімації
+## From input to animation
 
-1. Гравець обирає Веспер, «Згасання» й ціль. `MainViewModel` викликає `BattleFacade.UseSkill`.
-2. Поточна фаза визначає, чи приймати дію. Ядро перевіряє виконавця, доступність навички й ціль, перш ніж витратити хід.
-3. Ядро обчислює влучання, оновлює стан і додає до `Battle.Events` оголошення навички, шкоду й отруєння. Події містять стан цілі в момент кожної зміни.
-4. `PlayEventsAsync` послідовно показує назву навички, зміну здоров’я та значок отрути. Журнал читає ті самі події. Під час відтворення бойові команди заблоковано, а темп показу можна змінювати.
+1. The player picks Vesper, **Fade**, and a target. `MainViewModel` calls `BattleFacade.UseSkill`.
+2. The current phase decides whether to admit the action. The core validates the actor, ability, and target before spending the turn.
+3. The core resolves the hit and appends events for the cast, damage, and poison. Each event captures the relevant target state at the time of the change.
+4. `PlayEventsAsync` reveals the ability name, health change, and poison icon in order. The log reads the same events. Battle commands are disabled during playback, while the speed control stays available.
 
-Цей поділ зберігає порядок наслідків на екрані, навіть коли ядро вже завершило обчислення всієї дії. Перехід до наступної події змінює подання, а стан бою визначає ядро. [Фасад](../src/Arena.Core/Battles/BattleFacade.cs) · [Модель події](../src/Arena.Core/Battles/BattleEvent.cs) · [Відтворення у WPF](../src/Arena.Wpf/ViewModels/MainViewModel.Playback.cs)
+Keeping per-event state lets the UI show intermediate steps after the core has already resolved a complete action. Tests exercise the state transitions directly. [Facade](../src/Arena.Core/Battles/BattleFacade.cs) · [Event model](../src/Arena.Core/Battles/BattleEvent.cs) · [WPF playback](../src/Arena.Wpf/ViewModels/MainViewModel.Playback.cs)
 
-## Наміри ворогів і фази
+## Enemy intentions and round flow
 
-На початку раунду `EnemyPlanner` формує `EnemyIntent` для кожного живого ворога. Стратегія враховує роль, готовність навички та допустимі цілі. Наприклад, цілитель за доступної навички шукає пораненого союзника, а одиночна атака на найвищій складності частіше загрожує підтримці. [Стратегії](../src/Arena.Core/Strategies) · [Оцінювання цілей](../src/Arena.Core/Strategies/EnemyPlanning.cs)
+At the start of the round, `EnemyPlanner` creates an `EnemyIntent` for each living enemy. Its strategy considers role, skill availability, and valid targets. A healer looks for a wounded ally, for example, and single-target attacks on the highest difficulty give extra weight to support targets. [Enemy strategies](../src/Arena.Core/Strategies) · [Target scoring](../src/Arena.Core/Strategies/EnemyPlanning.cs)
 
-Під час ворожої фази ядро виконує вже оголошені наміри по одному. Якщо запланована дія втратила допустиму ціль, хід пропускається. Оглушення також витрачає наступну дію й дає тимчасовий захист від повторного оглушення. Після ворожої черги спрацьовує отрута, далі починається новий раунд або фіксується результат. [Фази](../src/Arena.Core/States) · [Перебіг бою](../src/Arena.Core/Battles/Battle.cs)
+During the enemy phase, the core advances the announced intentions one at a time. Invalid targets and stuns can cancel a queued action. After the enemy queue, poison ticks, then the battle either ends or starts the next round. [Phase states](../src/Arena.Core/States) · [Round flow](../src/Arena.Core/Battles/Battle.cs)
 
-## Відтворюване повернення раунду
+## Deterministic round rewind
 
-На початку раунду `Battle` створює незалежний `BattleMemento` зі станом героїв, фазою, позицією ворожої черги, намірами, журналом і станом генератора випадкових чисел. `BattleHistory` утримує останню контрольну точку. Відновлення повертає ці дані в поточну спробу, зокрема скасовує перемогу чи поразку, якщо гравець повернувся з екрана результату. Однакові дії після відновлення дають однакові кидки криту й оглушення. [Знімок](../src/Arena.Core/History/BattleMemento.cs) · [Історія](../src/Arena.Core/History/BattleHistory.cs) · [Перевірки відтворення](../tests/Arena.Core.Tests/CriticalAndRoundTests.cs)
+At round start, `Battle` snapshots combatants, phase, queue position, intentions, events, and the random number generator state in a `BattleMemento`. `BattleHistory` keeps the current round's checkpoint. Restoring it also clears a victory or defeat if the player rewinds from the result screen. Repeating the same actions in the same order produces the same critical hit and stun rolls. [Snapshot](../src/Arena.Core/History/BattleMemento.cs) · [History](../src/Arena.Core/History/BattleHistory.cs) · [Determinism checks](../tests/Arena.Core.Tests/CriticalAndRoundTests.cs)
 
-## Патерни та їхня роль
+## Patterns and their roles
 
-| Патерн | Де і навіщо |
+| Pattern | Purpose |
 | --- | --- |
-| **Builder** | [TeamBuilder](../src/Arena.Core/Teams/TeamBuilder.cs) збирає трійку крок за кроком. Екран вибору й генератор ворогів використовують ті самі правила валідації. |
-| **Facade** | [BattleFacade](../src/Arena.Core/Battles/BattleFacade.cs) дає інтерфейсу операції для дій, цілей, ворожих кроків і повернення раунду. |
-| **State** | [PlayerTurnState, EnemyTurnState і FinishedState](../src/Arena.Core/States) визначають, хто може діяти в поточній фазі. |
-| **Strategy** | [EnemyPlanner та IEnemyStrategy](../src/Arena.Core/Strategies) використовують окремі правила планування для нападників, підтримки й контролю. |
-| **Memento** | [BattleMemento](../src/Arena.Core/History/BattleMemento.cs) дає змогу повернути раунд разом із його бойовим контекстом і випадковими кидками. |
-| **MVVM** | [MainViewModel](../src/Arena.Wpf/ViewModels/MainViewModel.cs) керує навігацією, доступністю команд і станом екранів, а [XAML](../src/Arena.Wpf/Views) відображає їх через прив’язки. |
+| **Builder** | [TeamBuilder](../src/Arena.Core/Teams/TeamBuilder.cs) builds one validated squad step by step. The draft screen and enemy generator share the same invariants. |
+| **Facade** | [BattleFacade](../src/Arena.Core/Battles/BattleFacade.cs) exposes actions, target queries, enemy steps, and rewind to the UI. |
+| **State** | [PlayerTurnState, EnemyTurnState, and FinishedState](../src/Arena.Core/States) govern which operations each battle phase accepts. |
+| **Strategy** | [EnemyPlanner and IEnemyStrategy](../src/Arena.Core/Strategies) choose actions using separate rules for damage, support, and control roles. |
+| **Memento** | [BattleMemento](../src/Arena.Core/History/BattleMemento.cs) captures enough battle context to restore the round and replay its random rolls. |
+| **MVVM** | [MainViewModel](../src/Arena.Wpf/ViewModels/MainViewModel.cs) handles navigation, commands, and screen state. [XAML views](../src/Arena.Wpf/Views) bind to those properties and commands. |
 
-## Як це перевіряється
+## Verification
 
-`test.cmd` запускає перевірки ядра з кореня репозиторію. Набір охоплює валідацію загонів, переходи фаз, повтор зустрічі, ефекти й відновлення стану. Симуляції виконують 72 сценарії на трьох складностях і порівнюють фінальний стан та послідовність подій між двома прогонами кожного сценарію. [Перелік перевірок](../tests/Arena.Core.Tests/Program.cs) · [Симуляції](../tests/Arena.Core.Tests/BattleSimulationTests.cs)
+Run `test.cmd` from the repository root. The checks cover lineup validation, phase transitions, encounter retries, effects, and rewind. Across three difficulties, the simulation runs 72 seeded scenarios twice and compares final state and event sequences. [Test list](../tests/Arena.Core.Tests/Program.cs) · [Simulation code](../tests/Arena.Core.Tests/BattleSimulationTests.cs)

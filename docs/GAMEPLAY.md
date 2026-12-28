@@ -1,34 +1,34 @@
-# Правила гри
+# Gameplay
 
-У Iron Oath ви керуєте трійкою героїв на арені. Перемога настає, коли вибуває останній ворог. Якщо вибуває весь ваш загін, бій програно.
+You control a squad of three heroes. Defeat the last enemy to win. The battle ends in defeat if your squad falls.
 
-## Перед боєм
+## Draft a squad
 
-Оберіть трьох із п’яти союзників. Принаймні один має бути носієм аури. Даран додає всій команді **15% атаки**, Торен — **20% здоров’я**. Якщо в загоні є обидва, оберіть лідера. Діє тільки його аура, і вона зберігається до кінця бою. [Каталог героїв](HEROES.md)
+Pick three of the five playable heroes and choose a leader with an aura. Daran grants **15% attack** to the squad and Toren grants **20% health**. If you draft both, choose which aura to use. The selected aura lasts for the whole fight, even if the leader falls. [Hero roster](HEROES.md)
 
-## Перебіг раунду
+## Play a round
 
-1. Перевірте ворожі картки. Вони показують заплановану навичку та ціль. Масова навичка позначає весь загін.
-2. Виберіть союзника, навичку та підсвічену ціль. Для масової дії натисніть **«Застосувати»**. Кожен живий герой має одну дію за раунд, порядок дій союзників обираєте ви.
-3. Після ваших ходів вороги виконують оголошені дії. Якщо ворог або його ціль вибули, цей намір пропускається. Оглушення також може зірвати дію.
-4. Наприкінці раунду спрацьовує отрута, а на початку наступного з’являються нові наміри. Особлива навичка пропускає один повний раунд відновлення. Використана в першому раунді навичка знову доступна в третьому.
+1. Read the enemy cards. Each card shows the planned skill and its target. An area attack targets the entire opposing squad.
+2. Select an ally, choose an ability, and click a highlighted target. Use **Apply** (`Застосувати`) to confirm an area attack. Each living hero has one action per round, and you choose the allied turn order.
+3. Let the enemies carry out their announced moves. An enemy skips its action if it is stunned, has fallen, or has lost its target.
+4. Poison deals damage at the end of the round, then new intentions appear. Special skills cool down for one full round. A special used in round one is ready again in round three.
 
-**Приклад.** Якщо ворог збирається атакувати Естель, Торен може прикрити її щитом. Якщо у вас є Веспер і Даран, спершу накладіть отруту навичкою Веспер, а потім використайте «Вирішальний удар» Дарана. Він сильніший проти отруєної цілі.
+If an enemy aims at Estelle, Toren can shield her before the hit. If Vesper and Daran are in your squad, use Vesper's poison first so Daran's **Decisive Strike** hits harder.
 
-## Складність
+## Difficulty
 
-| Рівень | Здоров’я / атака ворогів | Пріоритет одиночних атак |
+| Difficulty | Enemy health / attack | Single-target attack priority |
 | --- | --- | --- |
-| First Blood | ×1 / ×1 | Цілі з найменшим поточним здоров’ям. |
-| Trial by Fire | ×1,25 / ×1,15 | Цілі з найменшою сумою здоров’я та щита. |
-| Against All Odds | ×1,5 / ×1,3 | Та сама оцінка з додатковим пріоритетом для героїв підтримки. |
+| First Blood | ×1 / ×1 | Lowest current health. |
+| Trial by Fire | ×1.25 / ×1.15 | Lowest combined health and shield. |
+| Against All Odds | ×1.5 / ×1.3 | The same health-plus-shield score, with extra priority for support heroes. |
 
-Множники застосовуються перед аурою. Зміни в налаштуваннях складності діють із наступної нової зустрічі. [Рівні складності](../src/Arena.Core/Encounters/DifficultyProfile.cs)
+Difficulty multipliers apply before the enemy leader's aura. Changing difficulty affects the next new encounter. [Difficulty profiles](../src/Arena.Core/Encounters/DifficultyProfile.cs)
 
-## Повернення й наступна зустріч
+## Rewind, retry, or continue
 
-- **Повернути раунд** відновлює стан на початок поточного раунду разом із намірами, щитами, ефектами й готовністю навичок. Дією можна скористатися під час свого ходу та на екрані результату.
-- **Після поразки** можна переграти зустріч тим самим загоном або замінити союзників. Склад і початкові характеристики ворогів зберігаються.
-- **Після перемоги** арена підбирає іншу трійку із семи ворогів.
+- **Rewind round** (`Повернути раунд`) restores the start of the current round, including intentions, shields, statuses, and cooldowns. Use it during your turn or from the result screen.
+- **After a defeat**, retry with the same squad or draft another. The enemy lineup and its starting stats are preserved.
+- **After a victory**, the arena draws a different squad from the pool of seven enemies.
 
-Журнал унизу арени зберігає послідовність подій. Кнопка **«Темп»** перемикає звичайне, подвійне або миттєве відтворення. [Як ядро зберігає раунд і відтворює події](ARCHITECTURE.md)
+The log below the arena records actions in order. **Speed** (`Темп`) switches between normal, double-speed, and instant playback. [How event playback and rewind work](ARCHITECTURE.md)

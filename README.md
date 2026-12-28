@@ -1,58 +1,54 @@
 # Iron Oath
 
-**Iron Oath** — одиночна покрокова тактика 3 × 3 для Windows. На початку кожного раунду вороги показують, яку навичку й проти кого збираються використати. Зберіть загін і вирішіть, чи прикрити союзника щитом, зірвати ворожу дію або вибити загрозу до її ходу.
+**A single-player 3v3 turn-based tactics game for Windows.** Draft a squad, read the enemy's planned moves, and decide who to shield, disable, or take out before they act.
 
-**C# · .NET 8 · WPF (MVVM) · Український інтерфейс**
+**C# · .NET 8 · WPF · MVVM**
 
-![Арена Iron Oath. Ворожі картки показують навички й цілі, під союзним загоном видно журнал бою.](docs/screenshots/battle.png)
+[Download for Windows](https://github.com/MykhailykMaks/Iron-Oath/releases/latest) · [Gameplay](docs/GAMEPLAY.md) · [Architecture](docs/ARCHITECTURE.md) · [Hero roster](docs/HEROES.md)
 
-## Що є в грі
+![The Iron Oath arena showing enemy skill and target previews, the allied squad, and the battle log.](docs/screenshots/battle.png)
 
-- **Вибір загону.** Троє з п’яти героїв, дві навички в кожного та одна спільна аура лідера. Наприклад, Веспер може отруїти ціль перед ударом Дарана, чия особлива навичка завдає їй більше шкоди.
-- **Відкриті наміри ворогів.** Щит змінює наслідок запланованого удару, а оглушення може зірвати саму дію. Порядок ходів союзників обирає гравець.
-- **Три складності.** Вони впливають на характеристики ворогів і пріоритети вибору цілей. Після поразки можна змінити загін і переграти ту саму зустріч. Після перемоги арена підбирає іншу трійку.
-- **Повернення раунду.** Контрольна точка відновлює стан бою, наміри та випадкові кидки, щоб спробувати інший порядок дій.
+## Play on Windows
+
+1. Download **`Iron-Oath-v1.0.0-win-x64.zip`** from the release's **Assets**. [GitHub Releases](https://github.com/MykhailykMaks/Iron-Oath/releases)
+2. Extract the entire ZIP to a folder and open **`Arena.Tactics.exe`** inside it.
+
+The portable build includes the .NET Desktop Runtime. It runs on 64-bit Windows without an installer, Visual Studio, or the .NET SDK. The game interface is in Ukrainian. **F11** toggles fullscreen and **Esc** returns to windowed mode.
+
+## Gameplay
+
+- **Draft three of five heroes.** Each hero has two abilities. Pick a leader whose aura boosts your squad's attack or health.
+- **See enemy intentions before you act.** Read their skills and targets, then choose the order of your heroes' turns. Vesper can poison an enemy before Daran lands his stronger follow-up hit.
+- **Play at three difficulty levels.** Difficulty changes enemy stats and target priorities. Retry the same encounter after a loss or face a different squad after a win.
+- **Rewind the round.** Restore the opening checkpoint, including planned moves and random rolls, to test another play.
 
 <details>
-<summary>Вибір загону й екран перемоги</summary>
+<summary>Squad selection and victory screens</summary>
 
-![Вибір героїв із характеристиками, навичками та аурою лідера.](docs/screenshots/team.png)
+![Squad selection showing hero stats, abilities, and the leader aura.](docs/screenshots/team.png)
 
-![Екран перемоги з переходом до наступного бою.](docs/screenshots/victory.png)
+![Victory screen with the option to enter the next battle.](docs/screenshots/victory.png)
 
 </details>
 
-## Запуск
+## Architecture
 
-Потрібні **Windows і .NET 8 SDK**. У корені клонованого репозиторію виконайте:
+| Project | Responsibility |
+| --- | --- |
+| [Arena.Core](src/Arena.Core) | Combat rules, encounter generation, enemy planning, and round checkpoints. |
+| [Arena.Wpf](src/Arena.Wpf) | XAML screens, MVVM commands, the battle log, and event playback. |
+| [Arena.Core.Tests](tests/Arena.Core.Tests) | Automated checks for combat rules, retries, and deterministic replay. |
+
+The core produces typed events as combat resolves. WPF plays them in order at the selected speed, while tests run the same battle rules headlessly. The architecture guide traces an action from input to animation and explains how the game restores a round. [Architecture diagram and design decisions](docs/ARCHITECTURE.md)
+
+## Build from source
+
+Install the **.NET 8 SDK** on Windows and run these commands from the repository root.
 
 ```powershell
 .\run.cmd
-```
-
-Також можна відкрити [ArenaTactics.sln](ArenaTactics.sln) у Visual Studio або виконати `dotnet run --project src/Arena.Wpf -c Release`. **F11** перемикає повноекранний режим, **Esc** повертає у вікно.
-
-## Як влаштована гра
-
-| Частина | Відповідальність |
-| --- | --- |
-| [Arena.Core](src/Arena.Core) | Бойові правила, підбір супротивників, планування намірів і контрольні точки. Ядро працює окремо від WPF. |
-| [Arena.Wpf](src/Arena.Wpf) | Екрани XAML, команди MVVM, журнал і покрокове відтворення бойових подій. |
-| [Arena.Core.Tests](tests/Arena.Core.Tests) | Автоматизовані перевірки правил, повторів і відтворюваності боїв. |
-
-Ядро обчислює наслідки дії та записує типізовані події. WPF відтворює їх у потрібному порядку. Це дає змогу тестувати бойові правила окремо від інтерфейсу й керувати темпом показу під час бою. [Архітектура та рішення](docs/ARCHITECTURE.md)
-
-## Збірка та перевірки
-
-```powershell
 dotnet build ArenaTactics.sln -c Release
 .\test.cmd
 ```
 
-`test.cmd` запускає консольний набір перевірок ядра. Зокрема, він двічі відтворює кожен із 72 боїв із фіксованими початковими значеннями генераторів і звіряє фінальний стан та журнал. [Код симуляції](tests/Arena.Core.Tests/BattleSimulationTests.cs)
-
-## Документація
-
-- [Правила гри й рівні складності](docs/GAMEPLAY.md)
-- [Архітектура, бойові події та патерни](docs/ARCHITECTURE.md)
-- [Герої, навички та аури](docs/HEROES.md)
+`run.cmd` launches the game. `test.cmd` runs 51 core checks, including 72 seeded match scenarios played twice to compare final state and battle events. The solution can also be opened in Visual Studio. [Solution](ArenaTactics.sln) · [Simulation code](tests/Arena.Core.Tests/BattleSimulationTests.cs)

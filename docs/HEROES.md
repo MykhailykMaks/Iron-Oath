@@ -1,55 +1,53 @@
-# Герої Iron Oath
+# Hero roster
 
-Початкові характеристики й навички героїв задано в [HeroCatalog](../src/Arena.Core/Catalog/HeroCatalog.cs). Порядок дій і правила зустрічей описано в [правилах гри](GAMEPLAY.md).
+The catalog defines each hero's starting stats and skills. Names and skill titles below are English renderings of the Ukrainian game interface. [HeroCatalog](../src/Arena.Core/Catalog/HeroCatalog.cs) · [Gameplay](GAMEPLAY.md)
 
-## Загальні правила
+## Shared rules
 
-Кожен має базову атаку на одну ворожу ціль зі шкодою ×1,0 власної атаки та одну особливу навичку. Особлива навичка, використана в раунді 1, знову доступна в раунді 3. Числовий результат множення округлюється до найближчого цілого, половини округлюються вгору, позитивна шкода має мінімум 1. Лікування обмежується максимальним здоров’ям.
+Each hero has a basic single-target attack for 100% of their attack stat and one special skill. A special used in round one is available again in round three. Calculations round half values up, positive damage is at least 1, and healing caps at maximum health.
 
-Щит поглинає шкоду та лишається до вичерпання. Повторне накладання залишає більший запас. Послаблення зменшує шкоду наступної дії на 25%, підсилення збільшує на 25%. Обидва ефекти можуть компенсувати один одного. Вони витрачаються після наступної дії героя, зокрема після дії підтримки.
+A shield absorbs damage until depleted. Reapplying a shield keeps the larger value. Weaken reduces damage on the next action by 25%, and empower increases it by 25%. They can cancel each other out. The next action consumes both effects, including an action that only provides support.
 
-Критичний удар подвоює пряму шкоду перед округленням та поглинанням щитом. Лікування, щити й періодична шкода мають фіксовану силу. Отрута зменшує пряму шкоду носія на 20% і завдає 6 шкоди наприкінці кожного з двох спільних раундів, включно з раундом накладання. Повторне отруєння поновлює строк до двох спрацювань. Щит поглинає і цю шкоду. Очищення Естель прибирає отруту відразу.
+A critical hit doubles direct damage before rounding and shield absorption. Healing, shields, and periodic damage use their stated values. Poison reduces the target's direct damage by 20% and deals 6 damage at the end of two rounds, starting with the round in which it was applied. Reapplying it resets the duration to two ticks. Shields absorb poison damage, and Estelle can remove poison immediately.
 
-Лідера визначають перед боєм. Його аура збільшує здоров’я або атаку всієї команди й діє до кінця бою, навіть після вибуття лідера. Складність збільшує параметри ворогів перед застосуванням аури. У таблицях вказані базові значення.
+One leader aura affects the whole squad for the entire fight. The tables show base stats before difficulty multipliers and auras.
 
-## П’ятеро союзників
+## Playable heroes
 
-| Герой | Роль | Здоров’я / атака | Шанс криту | Особлива навичка | Аура |
-|---|---|---|---|---|---|
-| Даран | Дуелі | 110 / 22 | 20% | «Вирішальний удар» завдає 180% атаки. По отруєній цілі — 225% | Атака команди +15% |
-| Руна | Масова шкода | 85 / 24 | 25% | «Злива стріл» завдає 75% атаки кожному живому ворогу. Крит перевіряється окремо для кожного | — |
-| Естель | Лікування | 95 / 16 | 10% | «Живе світло» лікує на 200% атаки та знімає отруту із союзника або із самої Естель | — |
-| Веспер | Отрута | 90 / 19 | 15% | «Згасання» завдає 80% атаки одному ворогу та отруює його на два спрацювання | — |
-| Торен | Захист | 140 / 14 | 10% | «Прикриття» дає щит у розмірі 200% атаки одному союзнику або самому Торену | Здоров’я команди +20% |
+| Hero | Role | Health / Attack | Crit | Special skill | Aura |
+| --- | --- | --- | --- | --- | --- |
+| Daran (Даран) | Duelist | 110 / 22 | 20% | **Decisive Strike** deals 180% attack, or 225% against a poisoned target. | +15% squad attack |
+| Runa (Руна) | Area damage | 85 / 24 | 25% | **Rain of Arrows** deals 75% attack to every living enemy, rolling crit separately for each target. | — |
+| Estelle (Естель) | Healer | 95 / 16 | 10% | **Living Light** heals for 200% attack and cleanses poison from an ally or Estelle herself. | — |
+| Vesper (Веспер) | Poison | 90 / 19 | 15% | **Fade** deals 80% attack to one enemy and poisons them for two ticks. | — |
+| Toren (Торен) | Defender | 140 / 14 | 10% | **Cover** shields an ally or Toren himself for 200% attack. | +20% squad health |
 
-Спробуйте зіграти Веспер перед Дараном. Вони можуть вразити одну ціль у тому самому раунді, поки на ній діє отрута. Для захисної трійки Торен може дати щит союзникові, якого вороги вже оголосили ціллю. Естель використає свою дію, коли союзнику знадобиться лікування або очищення. Якщо обидва носії аури в команді, лідера можна змінити перед початком бою.
+Vesper can set up Daran's special on the same target in the same round. Toren can shield a teammate already marked by an enemy intention, while Estelle can save her turn for healing or cleansing.
 
-Звичайна атака Руни «Прицільний постріл» завдає 100% атаки одній цілі та має 10% шанс оглушити її. Оглушення забирає одну наступну дію. Після пропуску герой захищений від оглушення до завершення своєї наступної успішної дії.
+Runa's basic **Aimed Shot** has a 10% chance to stun. Stun consumes the target's next action. After skipping a turn this way, the target gains stun protection until it successfully acts.
 
-## Семеро ворогів
+## Enemies
 
-| Герой | Роль | Здоров’я / атака | Шанс криту | Особлива навичка | Аура |
-|---|---|---|---|---|---|
-| Крушник | Одиночний удар і контроль | 115 / 20 | 15% | «Розлом» завдає 180% атаки одній цілі та має 25% шанс оглушити її | Атака команди +15% |
-| Попелястий стрілець | Масова шкода | 80 / 22 | 20% | «Віяло болтів» завдає 70% атаки всім живим ворогам | — |
-| Жнець | Боєць | 90 / 20 | 15% | «Жнива» завдають 120% атаки й лікують самого Жнеця на 60% атаки | — |
-| Кістяний лікар | Лікування | 90 / 15 | 5% | «Зшивання» відновлює 200% атаки пораненому союзнику | Здоров’я команди +20% |
-| Хранитель печаті | Щит | 115 / 14 | 5% | «Печатка» дає щит у розмірі 200% атаки одному союзнику | — |
-| Гексер | Послаблення та контроль | 85 / 18 | 10% | «Виснаження» завдає 70% атаки, послаблює наступну дію на 25% та має 25% шанс оглушити ціль | — |
-| Ткач волі | Підсилення | 95 / 16 | 10% | «Наказ» підсилює шкоду наступної дії союзника | Атака команди +15% |
+| Hero | Role | Health / Attack | Crit | Special skill | Aura |
+| --- | --- | --- | --- | --- | --- |
+| Crusher (Крушник) | Single-target damage and control | 115 / 20 | 15% | **Rupture** deals 180% attack and has a 25% chance to stun. | +15% squad attack |
+| Ashen Marksman (Попелястий стрілець) | Area damage | 80 / 22 | 20% | **Bolt Fan** deals 70% attack to all living opponents. | — |
+| Reaper (Жнець) | Fighter | 90 / 20 | 15% | **Harvest** deals 120% attack and heals the Reaper for 60% of their attack stat. | — |
+| Bone Doctor (Кістяний лікар) | Healer | 90 / 15 | 5% | **Stitch Up** heals an injured ally for 200% attack. | +20% squad health |
+| Seal Keeper (Хранитель печаті) | Defender | 115 / 14 | 5% | **Seal** shields one ally for 200% attack. | — |
+| Hexer (Гексер) | Weaken and control | 85 / 18 | 10% | **Drain** deals 70% attack, weakens the target, and has a 25% chance to stun. | — |
+| Will Weaver (Ткач волі) | Empower | 95 / 16 | 10% | **Command** empowers an ally's next action. | +15% squad attack |
 
-Крушник, Кістяний лікар і Ткач волі можуть бути лідерами ворожого загону. «Жнива» відновлюють здоров’я Жнеця за коефіцієнтом його атаки, незалежно від того, скільки шкоди зазнала ціль.
+Crusher, Bone Doctor, and Will Weaver can lead enemy squads. Reaper's self-healing scales with attack, independently of how much health the target actually lost. [Portrait atlas](../src/Arena.Wpf/Assets/Portraits.png)
 
-Усі дванадцять портретів зібрано в [атласі персонажів](../src/Arena.Wpf/Assets/Portraits.png).
+## Simulated matches
 
-## Симуляція боїв
+The core test suite plays 24 seeded matches per difficulty, alternating Daran–Vesper–Estelle, Toren–Runa–Vesper, and Daran–Runa–Estelle. The test player uses available special skills and gives Vesper the first action when she is in the squad. These results reflect that particular policy. [Simulation code](../tests/Arena.Core.Tests/BattleSimulationTests.cs)
 
-Для кожної складності виконано 24 бої з фіксованими початковими значеннями генераторів. Чергувалися трійки Даран–Веспер–Естель, Торен–Руна–Веспер та Даран–Руна–Естель. Тестовий гравець використовує доступні особливі навички та надає Веспер перший хід. У таблиці наведено результати саме цього сценарію. [Сценарій симуляції](../tests/Arena.Core.Tests/BattleSimulationTests.cs)
+| Difficulty | Wins | Losses | Round range |
+| --- | --- | --- | --- |
+| First Blood | 22 | 2 | 3–20 |
+| Trial by Fire | 13 | 11 | 5–18 |
+| Against All Odds | 9 | 15 | 4–13 |
 
-| Складність | Перемоги гравця | Поразки | Тривалість |
-|---|---:|---:|---|
-| First Blood | 22 | 2 | 3–20 раундів |
-| Trial by Fire | 13 | 11 | 5–18 раундів |
-| Against All Odds | 9 | 15 | 4–13 раундів |
-
-Перший прогін виявив дуель, у якій обидва захисники понад 100 раундів поновлювали щити. Тепер ворожа підтримка зі щитом у дуелі один на один обирає атаку при наступному плануванні. Уже оголошений намір виконується за звичайними правилами.
+An early simulation exposed a duel in which both defenders kept refreshing their shields. In a one-on-one duel the enemy shield specialist now plans a basic attack the next time it chooses a move.
