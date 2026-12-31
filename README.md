@@ -12,6 +12,8 @@
 
 </div>
 
+An enemy has your healer in its sights. Should Toren shield her or try to finish off the attacker? Each enemy card shows the next move and its target. Rewind the round and repeat your actions to get the same rolls, or change one decision and see how the fight plays out.
+
 ![Iron Oath arena with enemy intentions above the allied squad.](docs/screenshots/battle.png)
 
 ## Gameplay
